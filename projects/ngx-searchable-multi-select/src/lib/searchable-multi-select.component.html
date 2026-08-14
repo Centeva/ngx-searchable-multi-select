@@ -1,0 +1,56 @@
+<div #triggerOrigin="cdkOverlayOrigin" cdkOverlayOrigin class="smsc-wrapper" (click)="onWrapperClick()">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always" class="smsc-field">
+    <mat-label>{{ placeholder }}</mat-label>
+    <input
+      matInput
+      [formControl]="searchCtrl"
+      placeholder="Search..."
+      [matTooltip]="tooltip"
+      (input)="onInput()"
+      (keydown)="onKeydown($event)"
+      autocomplete="off"
+      aria-haspopup="listbox"
+      [attr.aria-expanded]="isOpen"
+      [attr.aria-controls]="uid" />
+    <button mat-icon-button matSuffix (click)="clear($event)" [attr.aria-label]="'Clear ' + placeholder + ' filter'"
+      [style.visibility]="selectedCount > 0 ? 'visible' : 'hidden'">
+      <mat-icon>close</mat-icon>
+    </button>
+  </mat-form-field>
+</div>
+
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="triggerOrigin"
+  [cdkConnectedOverlayOpen]="isOpen"
+  [cdkConnectedOverlayWidth]="overlayWidth"
+  [cdkConnectedOverlayPositions]="overlayPositions"
+  [cdkConnectedOverlayScrollStrategy]="scrollStrategy"
+  (overlayOutsideClick)="closePanel()"
+  (detach)="closePanel()">
+  <div [id]="uid" class="smsc-panel" role="listbox" aria-multiselectable="true">
+    @if (filteredOptions.length > 0) {
+      <cdk-virtual-scroll-viewport itemSize="48" [style.height.px]="listHeight" class="smsc-options-list">
+        <div
+          *cdkVirtualFor="let option of filteredOptions; trackBy: trackByValue"
+          class="smsc-option"
+          [class.smsc-option--selected]="isSelected(option)"
+          role="option"
+          [attr.aria-selected]="isSelected(option)"
+          [attr.aria-label]="option[displayProperty]"
+          (click)="toggleOption(option, !isSelected(option))">
+          <mat-checkbox
+            color="primary"
+            [checked]="isSelected(option)"
+            [disableRipple]="true"
+            (click)="$event.stopPropagation()"
+            (change)="toggleOption(option, $event.checked)">
+            {{ option[displayProperty] }}
+          </mat-checkbox>
+        </div>
+      </cdk-virtual-scroll-viewport>
+    } @else {
+      <div class="smsc-no-results">No results found</div>
+    }
+  </div>
+</ng-template>

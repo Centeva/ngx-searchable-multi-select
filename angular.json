@@ -1,0 +1,41 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "packageManager": "npm"
+  },
+  "newProjectRoot": "projects",
+  "projects": {
+    "ngx-searchable-multi-select": {
+      "projectType": "library",
+      "root": "projects/ngx-searchable-multi-select",
+      "sourceRoot": "projects/ngx-searchable-multi-select/src",
+      "prefix": "lib",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/ngx-searchable-multi-select/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/ngx-searchable-multi-select/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/ngx-searchable-multi-select/tsconfig.spec.json",
+            "runner": "vitest",
+            "runnerConfig": true,
+            "setupFiles": [
+              "projects/ngx-searchable-multi-select/src/test-setup.ts"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
