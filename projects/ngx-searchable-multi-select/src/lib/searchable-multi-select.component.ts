@@ -1,4 +1,5 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
@@ -28,7 +29,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ScrollingModule } from '@angular/cdk/scrolling';
+import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { SelectOption } from './select-option';
 
 @Component({
@@ -56,7 +57,7 @@ import { SelectOption } from './select-option';
   styleUrls: ['./searchable-multi-select.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SearchableMultiSelectComponent implements ControlValueAccessor, OnDestroy {
+export class SearchableMultiSelectComponent implements ControlValueAccessor, AfterViewInit, OnDestroy {
   @Input() options: SelectOption[] = [];
   @Input() displayProperty: string = 'Name';
   @Input() valueProperty: string = 'Name';
@@ -66,6 +67,9 @@ export class SearchableMultiSelectComponent implements ControlValueAccessor, OnD
   @Output() selectionChange = new EventEmitter<string[]>();
 
   @ViewChild('triggerOrigin', { read: ElementRef }) private triggerElRef!: ElementRef;
+  @ViewChild(CdkVirtualScrollViewport) private set viewport(viewport: CdkVirtualScrollViewport | undefined) {
+    this.watchListWidth(viewport?.elementRef.nativeElement);
+  }
 
   public readonly uid = `smsc-${Math.random().toString(36).slice(2, 9)}`;
   public scrollStrategy: ScrollStrategy;
@@ -82,15 +86,38 @@ export class SearchableMultiSelectComponent implements ControlValueAccessor, OnD
   private panelOptions: SelectOption[] = [];
   private onChange: (val: string[]) => void = () => {};
   private onTouched: () => void = () => {};
-  private blockedScrollEl: HTMLElement | null = null;
+  private wheelBlockedEl: HTMLElement | null = null;
+  private scrollWatchedEls: HTMLElement[] = [];
   private wheelBlocker = (e: Event) => e.preventDefault();
+  private scrollCloser = () => {
+    if (this.isOpen) this.closePanel();
+  };
+  private resizeObserver: ResizeObserver | null = null;
+  private listWidthObserver: ResizeObserver | null = null;
+  private horizontalScrollbarHeight = 0;
 
   constructor(private cdr: ChangeDetectorRef, private overlay: Overlay) {
     this.scrollStrategy = this.overlay.scrollStrategies.close();
   }
 
+  ngAfterViewInit(): void {
+    if (!this.triggerElRef?.nativeElement || typeof ResizeObserver === 'undefined') return;
+    // ResizeObserver callbacks run outside the zone, so update the open panel directly instead of ticking the whole app.
+    this.resizeObserver = new ResizeObserver(entries => {
+      const width = entries[0]?.contentRect.width;
+      if (!this.isOpen || !(width > 0) || width === this.overlayWidth) return;
+      this.overlayWidth = width;
+      this.cdr.detectChanges();
+    });
+    this.resizeObserver.observe(this.triggerElRef.nativeElement);
+  }
+
   ngOnDestroy(): void {
     this.unblockPageScroll();
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+    this.listWidthObserver?.disconnect();
+    this.listWidthObserver = null;
   }
 
   get filteredOptions(): SelectOption[] {
@@ -102,7 +129,7 @@ export class SearchableMultiSelectComponent implements ControlValueAccessor, OnD
   }
 
   get listHeight(): number {
-    return Math.min(this.filteredOptions.length * 48, 256);
+    return Math.min(this.filteredOptions.length * 48, 256) + this.horizontalScrollbarHeight;
   }
 
   get selectedCount(): number {
@@ -228,27 +255,48 @@ export class SearchableMultiSelectComponent implements ControlValueAccessor, OnD
   }
 
   private blockPageScroll(): void {
+    this.unblockPageScroll();
     let el: HTMLElement | null = this.triggerElRef?.nativeElement ?? null;
     while (el && el !== document.documentElement) {
       const style = window.getComputedStyle(el);
       const oy = style.overflowY;
       const ox = style.overflowX;
       if (oy === 'auto' || oy === 'scroll' || ox === 'auto' || ox === 'scroll') {
-        this.blockedScrollEl = el;
-        el.addEventListener('wheel', this.wheelBlocker, { passive: false });
-        el.addEventListener('touchmove', this.wheelBlocker, { passive: false });
-        return;
+        if (!this.wheelBlockedEl) {
+          this.wheelBlockedEl = el;
+          el.addEventListener('wheel', this.wheelBlocker, { passive: false });
+          el.addEventListener('touchmove', this.wheelBlocker, { passive: false });
+        }
+        el.addEventListener('scroll', this.scrollCloser);
+        this.scrollWatchedEls.push(el);
       }
       el = el.parentElement;
     }
   }
 
   private unblockPageScroll(): void {
-    if (this.blockedScrollEl) {
-      this.blockedScrollEl.removeEventListener('wheel', this.wheelBlocker);
-      this.blockedScrollEl.removeEventListener('touchmove', this.wheelBlocker);
-      this.blockedScrollEl = null;
+    if (this.wheelBlockedEl) {
+      this.wheelBlockedEl.removeEventListener('wheel', this.wheelBlocker);
+      this.wheelBlockedEl.removeEventListener('touchmove', this.wheelBlocker);
+      this.wheelBlockedEl = null;
     }
+    this.scrollWatchedEls.forEach(el => el.removeEventListener('scroll', this.scrollCloser));
+    this.scrollWatchedEls = [];
+  }
+
+  // Rows are max-content wide, so a horizontal scrollbar can appear and eat into a list sized to fit its rows exactly.
+  private watchListWidth(viewportEl: HTMLElement | undefined): void {
+    this.listWidthObserver?.disconnect();
+    this.listWidthObserver = null;
+    const contentWrapper = viewportEl?.querySelector('.cdk-virtual-scroll-content-wrapper');
+    if (!viewportEl || !contentWrapper || typeof ResizeObserver === 'undefined') return;
+    this.listWidthObserver = new ResizeObserver(() => {
+      const scrollbarHeight = viewportEl.offsetHeight - viewportEl.clientHeight;
+      if (scrollbarHeight === this.horizontalScrollbarHeight) return;
+      this.horizontalScrollbarHeight = scrollbarHeight;
+      this.cdr.detectChanges();
+    });
+    this.listWidthObserver.observe(contentWrapper);
   }
 
   private emitChange(): void {

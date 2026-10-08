@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { SearchableMultiSelectComponent } from './searchable-multi-select.component';
 import { SelectOption } from './select-option';
 
@@ -190,6 +190,151 @@ describe('SearchableMultiSelectComponent', () => {
     it('returns the correct count', () => {
       component.writeValue(['Apple', 'Banana']);
       expect(component.selectedCount).toBe(2);
+    });
+  });
+
+  describe('scrolling ancestors', () => {
+    let outer: HTMLDivElement;
+    let inner: HTMLDivElement;
+
+    beforeEach(() => {
+      outer = document.createElement('div');
+      outer.style.overflowY = 'auto';
+      inner = document.createElement('div');
+      inner.style.overflowX = 'auto';
+      outer.appendChild(inner);
+      document.body.appendChild(outer);
+      inner.appendChild(fixture.nativeElement);
+    });
+
+    afterEach(() => outer.remove());
+
+    it('closes the panel when the nearest scrolling container scrolls', () => {
+      component.openPanel();
+      inner.dispatchEvent(new Event('scroll'));
+      expect(component.isOpen).toBe(false);
+    });
+
+    it('closes the panel when an outer scrolling container scrolls', () => {
+      component.openPanel();
+      outer.dispatchEvent(new Event('scroll'));
+      expect(component.isOpen).toBe(false);
+    });
+
+    it('stops listening to container scroll after the panel closes', () => {
+      component.openPanel();
+      component.closePanel();
+      component.isOpen = true;
+      inner.dispatchEvent(new Event('scroll'));
+      outer.dispatchEvent(new Event('scroll'));
+      expect(component.isOpen).toBe(true);
+    });
+  });
+
+  describe('ResizeObserver unavailable', () => {
+    beforeEach(() => vi.stubGlobal('ResizeObserver', undefined));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('creates and opens without throwing', () => {
+      const f = TestBed.createComponent(SearchableMultiSelectComponent);
+      f.componentInstance.options = OPTIONS;
+      expect(() => {
+        f.detectChanges();
+        f.componentInstance.openPanel();
+      }).not.toThrow();
+    });
+  });
+
+  describe('with ResizeObserver', () => {
+    type FakeObserver = { callback: ResizeObserverCallback; disconnect: ReturnType<typeof vi.fn> };
+    let observers: Map<Element, FakeObserver>;
+
+    const observerFor = (selector: string): FakeObserver => {
+      const entry = [...observers].find(([el]) => el.matches(selector));
+      if (!entry) throw new Error(`no ResizeObserver on ${selector}`);
+      return entry[1];
+    };
+    const fire = (selector: string, width = 0) =>
+      observerFor(selector).callback([{ contentRect: { width } } as ResizeObserverEntry], {} as ResizeObserver);
+    const overlayPane = () => document.querySelector<HTMLElement>('.cdk-overlay-pane')!;
+    const viewportEl = () => document.querySelector<HTMLElement>('cdk-virtual-scroll-viewport')!;
+
+    beforeEach(() => {
+      observers = new Map();
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          disconnect = vi.fn();
+          unobserve() {}
+          constructor(private callback: ResizeObserverCallback) {}
+          observe(el: Element) {
+            observers.set(el, { callback: this.callback, disconnect: this.disconnect });
+          }
+        },
+      );
+      fixture = TestBed.createComponent(SearchableMultiSelectComponent);
+      component = fixture.componentInstance;
+      component.options = OPTIONS;
+      fixture.detectChanges();
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    describe('trigger resize', () => {
+      it('resizes the open panel to the new trigger width', () => {
+        component.openPanel();
+        fire('.smsc-wrapper', 420);
+        expect(overlayPane().style.width).toBe('420px');
+      });
+
+      it('ignores resizes while the panel is closed', () => {
+        const detectSpy = vi.spyOn(component['cdr'], 'detectChanges');
+        fire('.smsc-wrapper', 420);
+        expect(detectSpy).not.toHaveBeenCalled();
+      });
+
+      it('ignores zero-width resizes', () => {
+        component.openPanel();
+        fire('.smsc-wrapper', 420);
+        fire('.smsc-wrapper', 0);
+        expect(component.overlayWidth).toBe(420);
+      });
+
+      it('disconnects the observer on destroy', () => {
+        const observer = observerFor('.smsc-wrapper');
+        fixture.destroy();
+        expect(observer.disconnect).toHaveBeenCalled();
+      });
+    });
+
+    describe('horizontal scrollbar in the option list', () => {
+      const showScrollbar = (height: number) => {
+        Object.defineProperty(viewportEl(), 'offsetHeight', { configurable: true, value: 3 * 48 + height });
+        Object.defineProperty(viewportEl(), 'clientHeight', { configurable: true, value: 3 * 48 });
+        fire('.cdk-virtual-scroll-content-wrapper');
+      };
+
+      it('grows the list by the scrollbar height so the last option stays visible', () => {
+        component.openPanel();
+        showScrollbar(15);
+        expect(component.listHeight).toBe(3 * 48 + 15);
+        expect(viewportEl().style.height).toBe(`${3 * 48 + 15}px`);
+      });
+
+      it('shrinks back when the scrollbar goes away', () => {
+        component.openPanel();
+        showScrollbar(15);
+        showScrollbar(0);
+        expect(component.listHeight).toBe(3 * 48);
+      });
+
+      it('disconnects the list observer when the panel closes', () => {
+        component.openPanel();
+        const observer = observerFor('.cdk-virtual-scroll-content-wrapper');
+        component.closePanel();
+        fixture.detectChanges();
+        expect(observer.disconnect).toHaveBeenCalled();
+      });
     });
   });
 });
