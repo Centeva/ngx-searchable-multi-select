@@ -13,3 +13,5 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: vi.fn(),
   })),
 });
+
+Element.prototype.scrollTo ??= function () {};

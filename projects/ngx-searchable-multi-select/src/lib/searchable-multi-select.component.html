@@ -1,24 +1,49 @@
-<div #triggerOrigin="cdkOverlayOrigin" cdkOverlayOrigin class="smsc-wrapper" (click)="onWrapperClick()">
-  <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always" class="smsc-field">
-    <mat-label>{{ placeholder }}</mat-label>
+<div
+  #triggerOrigin="cdkOverlayOrigin"
+  cdkOverlayOrigin
+  class="smsc-wrapper"
+  [class.smsc-wrapper--disabled]="disabled"
+  (click)="onWrapperClick($event)">
+  <mat-form-field [appearance]="appearance()" subscriptSizing="dynamic" floatLabel="always" class="smsc-field" [class]="fieldClass()">
+    @if (label()) {
+      <mat-label>{{ label() }}</mat-label>
+    }
     <input
+      #searchInput
       matInput
       [formControl]="searchCtrl"
-      placeholder="Search..."
-      [matTooltip]="tooltip"
+      [errorStateMatcher]="outerErrorStateMatcher"
+      [placeholder]="placeholder()"
+      [attr.aria-label]="ariaLabel() || null"
+      [matTooltip]="tooltip()"
       (input)="onInput()"
       (keydown)="onKeydown($event)"
+      (focus)="onFocus($event)"
+      (blur)="onTouched()"
       autocomplete="off"
+      role="combobox"
+      aria-autocomplete="list"
       aria-haspopup="listbox"
       [attr.aria-expanded]="isOpen"
-      [attr.aria-controls]="uid" />
-    <button mat-icon-button matSuffix (click)="clear($event)" [attr.aria-label]="'Clear ' + placeholder + ' filter'"
-      [style.visibility]="selectedCount > 0 ? 'visible' : 'hidden'">
+      [attr.aria-controls]="uid"
+      [attr.aria-activedescendant]="activeDescendant" />
+    <button
+      type="button"
+      mat-icon-button
+      matSuffix
+      [disabled]="disabled"
+      (click)="onClearClick($event)"
+      [attr.aria-label]="clearLabel()"
+      [style.visibility]="hasSelection ? 'visible' : 'hidden'">
       <mat-icon>close</mat-icon>
     </button>
+    @if (errorMessage; as message) {
+      <mat-error>{{ message }}</mat-error>
+    }
   </mat-form-field>
 </div>
 
+<!-- (overlayOutsideClick) is still needed with blockScroll on: it keeps the CDK outside-click dispatcher active, which makes iOS deliver outside-tap clicks, and it closes on right and middle clicks. -->
 <ng-template
   cdkConnectedOverlay
   [cdkConnectedOverlayOrigin]="triggerOrigin"
@@ -26,31 +51,67 @@
   [cdkConnectedOverlayWidth]="overlayWidth"
   [cdkConnectedOverlayPositions]="overlayPositions"
   [cdkConnectedOverlayScrollStrategy]="scrollStrategy"
-  (overlayOutsideClick)="closePanel()"
-  (detach)="closePanel()">
-  <div [id]="uid" class="smsc-panel" role="listbox" aria-multiselectable="true">
-    @if (filteredOptions.length > 0) {
-      <cdk-virtual-scroll-viewport itemSize="48" [style.height.px]="listHeight" class="smsc-options-list">
+  (overlayOutsideClick)="onOverlayOutsideClick($event)"
+  (detach)="close()">
+  <div
+    #panel
+    [id]="uid"
+    class="smsc-panel"
+    [class.smsc-panel--scroll]="optionOverflow() === 'scroll'"
+    role="listbox"
+    aria-multiselectable="true"
+    [attr.aria-label]="label() || ariaLabel() || null"
+    (mousedown)="$event.preventDefault()">
+    @if (filteredOptions().length > 0) {
+      @if (showsSelectAll) {
+        @let state = selectAllState;
         <div
-          *cdkVirtualFor="let option of filteredOptions; trackBy: trackByValue"
+          [id]="uid + '-all'"
+          class="smsc-option smsc-select-all"
+          [class.smsc-option--active]="activeIndex === -1"
+          data-smsc-row="-1"
+          role="option"
+          [attr.aria-selected]="state === 'all'"
+          [attr.aria-label]="selectAllText()"
+          (click)="toggleSelectAll()">
+          <mat-checkbox
+            color="primary"
+            [tabIndex]="-1"
+            aria-hidden="true"
+            [checked]="state === 'all'"
+            [indeterminate]="state === 'some'"
+            [disableRipple]="true">
+            {{ selectAllText() }}
+          </mat-checkbox>
+        </div>
+      }
+      <cdk-virtual-scroll-viewport [itemSize]="rowHeight" [style.height.px]="listHeight" class="smsc-options-list">
+        <div
+          *cdkVirtualFor="let option of filteredOptions(); let i = index; trackBy: trackByValue"
+          [id]="uid + '-opt-' + i"
           class="smsc-option"
           [class.smsc-option--selected]="isSelected(option)"
+          [class.smsc-option--active]="i === activeIndex"
+          [attr.data-smsc-row]="i"
           role="option"
+          [attr.aria-setsize]="filteredOptions().length"
+          [attr.aria-posinset]="i + 1"
           [attr.aria-selected]="isSelected(option)"
-          [attr.aria-label]="option[displayProperty]"
+          [attr.aria-label]="labelOf(option)"
+          [attr.title]="optionOverflow() === 'ellipsis' ? labelOf(option) : null"
           (click)="toggleOption(option, !isSelected(option))">
           <mat-checkbox
             color="primary"
+            [tabIndex]="-1"
+            aria-hidden="true"
             [checked]="isSelected(option)"
-            [disableRipple]="true"
-            (click)="$event.stopPropagation()"
-            (change)="toggleOption(option, $event.checked)">
-            {{ option[displayProperty] }}
+            [disableRipple]="true">
+            {{ labelOf(option) }}
           </mat-checkbox>
         </div>
       </cdk-virtual-scroll-viewport>
     } @else {
-      <div class="smsc-no-results">No results found</div>
+      <div class="smsc-no-results">{{ noResultsText() }}</div>
     }
   </div>
 </ng-template>

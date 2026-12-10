@@ -1,13 +1,38 @@
 {
   "name": "ngx-searchable-multi-select",
-  "version": "0.0.1",
+  "version": "0.1.0",
+  "description": "Searchable multi-select for Angular Material with virtual scrolling, keyboard navigation, select-all and reactive forms support.",
+  "license": "MIT",
+  "author": "Shada Khanneh <shadakhannah@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Centeva/ngx-searchable-multi-select.git"
+  },
+  "homepage": "https://github.com/Centeva/ngx-searchable-multi-select#readme",
+  "bugs": {
+    "url": "https://github.com/Centeva/ngx-searchable-multi-select/issues"
+  },
+  "keywords": [
+    "angular",
+    "angular-material",
+    "multi-select",
+    "multiselect",
+    "select",
+    "searchable",
+    "combobox",
+    "virtual-scroll",
+    "forms"
+  ],
   "peerDependencies": {
-    "@angular/common": ">=21.0.0",
-    "@angular/core": ">=21.0.0",
-    "@angular/forms": ">=21.0.0",
-    "@angular/cdk": ">=21.0.0",
-    "@angular/material": ">=21.0.0",
-    "rxjs": ">=7.0.0"
+    "@angular/cdk": "^21.0.0 || ^22.0.0",
+    "@angular/common": "^21.0.0 || ^22.0.0",
+    "@angular/core": "^21.0.0 || ^22.0.0",
+    "@angular/forms": "^21.0.0 || ^22.0.0",
+    "@angular/material": "^21.0.0 || ^22.0.0",
+    "rxjs": "^7.4.0"
+  },
+  "dependencies": {
+    "tslib": "^2.3.0"
   },
   "sideEffects": false
 }

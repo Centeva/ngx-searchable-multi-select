@@ -1,0 +1,52 @@
+.demo {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px 96px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+section {
+  margin-top: 40px;
+}
+
+.field {
+  max-width: 360px;
+}
+
+.narrow {
+  width: 220px;
+}
+
+.card {
+  height: 360px;
+  overflow-y: auto;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+}
+
+.table-scroll {
+  max-height: 260px;
+  overflow: auto;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+th,
+td {
+  min-width: 180px;
+  padding: 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.card-filler {
+  height: 400px;
+  padding: 16px;
+}
