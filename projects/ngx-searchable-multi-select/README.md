@@ -2,6 +2,8 @@
 
 A searchable multi-select for Angular Material. Type to filter, tick as many options as you like, and bind it to a reactive form or `ngModel`.
 
+[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/Centeva/ngx-searchable-multi-select?file=projects/demo/src/app/app.html)
+
 - Virtual scrolling, so thousands of options stay fast
 - Works with `formControl`, `formControlName` and `ngModel`
 - Keyboard navigation and screen-reader support (ARIA combobox pattern)
