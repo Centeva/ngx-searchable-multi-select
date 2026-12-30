@@ -1,7 +1,6 @@
 :host {
   display: block;
   min-width: 0;
-  width: 100%;
 }
 
 .smsc-wrapper {
@@ -9,6 +8,11 @@
   width: 100%;
   min-width: 0;
   cursor: pointer;
+
+  &.smsc-wrapper--disabled,
+  &.smsc-wrapper--disabled .smsc-field input {
+    cursor: default;
+  }
 }
 
 .smsc-field {
@@ -26,6 +30,9 @@
   border-right: none;
 }
 
+$checkbox-color-tokens: selected-icon-color, selected-hover-icon-color, selected-focus-icon-color,
+  selected-hover-state-layer-color, selected-focus-state-layer-color, selected-pressed-state-layer-color;
+
 @keyframes smsc-panel-enter {
   from {
     opacity: 0;
@@ -39,7 +46,8 @@
 }
 
 .smsc-panel {
-  background: var(--smsc-panel-bg, #ffffff);
+  background: var(--smsc-panel-bg, var(--mat-sys-surface-container, #ffffff));
+  color: var(--smsc-panel-text, var(--mat-sys-on-surface, rgba(0, 0, 0, 0.87)));
   border-radius: 4px;
   overflow: hidden;
   width: 100%;
@@ -49,46 +57,106 @@
               0 3px 14px 2px rgba(0, 0, 0, 0.12);
   animation: smsc-panel-enter 120ms cubic-bezier(0, 0, 0.2, 1);
 
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
   .smsc-options-list {
     overflow: auto;
+    overscroll-behavior: contain;
 
+    // The CDK positions this absolutely, so it would otherwise shrink-wrap the widest row's full label.
     ::ng-deep .cdk-virtual-scroll-content-wrapper {
+      width: 100%;
+    }
+  }
+
+  .smsc-option {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 16px;
+    cursor: pointer;
+    width: 100%;
+    box-sizing: border-box;
+
+    &.smsc-option--selected {
+      background-color: var(--smsc-selected-bg, var(--mat-sys-secondary-container, rgba(0, 0, 0, 0.08)));
+    }
+
+    &.smsc-option--active {
+      $active-bg: var(--smsc-active-bg, color-mix(in srgb, var(--mat-sys-on-surface, #000) 8%, transparent));
+      background-image: linear-gradient($active-bg, $active-bg);
+    }
+
+    // Forced colors drop background images, which would hide the highlight.
+    @media (forced-colors: active) {
+      &.smsc-option--active {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+      }
+    }
+
+    ::ng-deep mat-checkbox {
+      flex: 1 1 auto;
+      min-width: 0;
+      pointer-events: none;
+
+      // Captured on the checkbox element, where M2 themes set them, so the theme's colour stays the default below.
+      @each $token in $checkbox-color-tokens {
+        --smsc-theme-checkbox-#{$token}: var(--mat-checkbox-#{$token});
+      }
+    }
+
+    ::ng-deep .mdc-checkbox {
+      @each $token in $checkbox-color-tokens {
+        --mat-checkbox-#{$token}: var(--smsc-checkbox-color, var(--smsc-theme-checkbox-#{$token}));
+      }
+    }
+
+    ::ng-deep .mdc-form-field {
+      width: 100%;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    ::ng-deep label.mdc-label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+  }
+
+  .smsc-select-all {
+    border-bottom: 1px solid var(--mat-sys-outline-variant, rgba(0, 0, 0, 0.12));
+  }
+
+  &.smsc-panel--scroll {
+    .smsc-options-list ::ng-deep .cdk-virtual-scroll-content-wrapper {
       min-width: 100%;
       width: max-content;
     }
 
     .smsc-option {
-      display: flex;
-      align-items: center;
-      min-height: 48px;
-      padding: 0 16px;
-      cursor: pointer;
-      width: 100%;
-      box-sizing: border-box;
-      flex-shrink: 0;
-
-      &:hover {
-        background-color: rgba(0, 0, 0, 0.04);
-      }
-
-      &.smsc-option--selected {
-        background-color: var(--smsc-selected-bg, rgba(0, 0, 0, 0.08));
-      }
-
-      ::ng-deep .mdc-form-field {
-        width: 100%;
-      }
-
+      ::ng-deep mat-checkbox,
       ::ng-deep label.mdc-label {
-        white-space: nowrap;
-        cursor: pointer;
+        flex-shrink: 0;
+        min-width: auto;
+      }
+
+      ::ng-deep .mdc-form-field,
+      ::ng-deep label.mdc-label {
+        overflow: visible;
+        text-overflow: clip;
       }
     }
   }
 
   .smsc-no-results {
     padding: 12px 16px;
-    color: rgba(0, 0, 0, 0.54);
+    color: var(--smsc-muted-text, var(--mat-sys-on-surface-variant, rgba(0, 0, 0, 0.54)));
     font-size: 0.875rem;
     font-style: italic;
   }

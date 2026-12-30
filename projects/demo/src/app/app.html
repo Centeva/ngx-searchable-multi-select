@@ -1,0 +1,84 @@
+<main class="demo">
+  <header>
+    <h1>ngx-searchable-multi-select</h1>
+    <label><input type="checkbox" [checked]="dark()" (change)="dark.set(!dark())" /> Dark theme</label>
+  </header>
+
+  <section id="form">
+    <h2>1. Reactive form with numeric IDs</h2>
+    <ngx-searchable-multi-select
+      class="field"
+      [options]="facilities"
+      labelKey="name"
+      valueKey="id"
+      label="Facilities"
+      [formControl]="facilityCtrl"
+      [errorText]="facilityError"
+      (selectedOptionsChange)="selectedFacilities = $event" />
+    <button type="button" (click)="facilityCtrl.markAsTouched()">Touch</button>
+    <pre data-testid="form-value">{{ facilityCtrl.value | json }}</pre>
+    <p data-testid="selected-facilities">
+      Selected options (last change): {{ selectedFacilityNames || 'none yet' }}
+    </p>
+  </section>
+
+  <section id="table">
+    <h2>2. Column filters in a scrolling table inside a scrolling card</h2>
+    <div class="card">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              @for (column of columns; track column) {
+                <th>
+                  <ngx-searchable-multi-select
+                    style="width: 100%"
+                    [options]="columnOptions[column]"
+                    [label]="column"
+                    optionOverflow="scroll"
+                    [(ngModel)]="columnFilters[column]" />
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows; track $index) {
+              <tr>
+                @for (column of columns; track column) {
+                  <td>{{ row[column] }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="card-filler">While a filter is open, the mouse wheel does nothing outside the list, and the first click outside just closes it.</div>
+    </div>
+  </section>
+
+  <section id="ellipsis">
+    <h2>3. Long labels, ellipsis mode (blockScroll off)</h2>
+    <ngx-searchable-multi-select
+      class="narrow"
+      [options]="longLabels"
+      label="Long labels"
+      [blockScroll]="false"
+      [(ngModel)]="longValue" />
+  </section>
+
+  <section id="select-all">
+    <h2>4. Select all with search</h2>
+    <ngx-searchable-multi-select class="field" [options]="fruits" label="Fruit" showSelectAll [(ngModel)]="fruitValue" />
+    <pre data-testid="fruit-value">{{ fruitValue | json }}</pre>
+  </section>
+
+  <section id="search-log">
+    <h2>5. searchChange log</h2>
+    <ngx-searchable-multi-select class="field" [options]="fruits" label="Search me" (searchChange)="logSearch($event)" />
+    <ol data-testid="search-log">
+      @for (entry of searchLog(); track $index) {
+        <li>"{{ entry }}"</li>
+      }
+    </ol>
+  </section>
+</main>

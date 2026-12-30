@@ -4,9 +4,7 @@
   "compileOnSave": false,
   "compilerOptions": {
     "paths": {
-      "ngx-searchable-multi-select": [
-        "./dist/ngx-searchable-multi-select"
-      ]
+      "ngx-searchable-multi-select": ["./dist/ngx-searchable-multi-select"]
     },
     "strict": true,
     "noImplicitOverride": true,
@@ -33,6 +31,9 @@
     },
     {
       "path": "./projects/ngx-searchable-multi-select/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/demo/tsconfig.app.json"
     }
   ]
 }
